@@ -2,113 +2,92 @@ schema: spec-driven
 
 context: |
   Idioma
-  - Toda la documentación se escribe en español: artefactos de OpenSpec
-    (propuestas, specs, diseño, tareas), README y guías del proyecto.
-  - Mantener en inglés los términos estructurales y palabras reservadas
-    de OpenSpec: Requirement, Scenario, ADDED, MODIFIED, REMOVED,
-    SHALL, MUST, SHOULD, MAY, GIVEN, WHEN, THEN.
-  - Mantener los nombres originales de los artefactos, comandos,
-    campos y estructuras de OpenSpec (proposal.md, design.md, tasks.md, spec.md).
-  - El código va completo en inglés: identificadores, carpetas,
-    archivos, comentarios, rutas, campos de API, mensajes de error y logs.
-  - Las carpetas de specs usan el nombre en inglés de su bounded context
-    (specs/courses, specs/enrollments). Las capacidades transversales, que
-    no pertenecen a ningún bounded context, se agrupan en specs/platform/
-    (specs/platform/health, specs/platform/configuration).
-  - Los mensajes de commit se escriben en inglés.
+  - Documentación en español (artefactos de OpenSpec, README). Se mantienen en
+    inglés los términos de OpenSpec (Requirement, Scenario, ADDED, MODIFIED,
+    REMOVED, SHALL, MUST, GIVEN, WHEN, THEN) y los nombres de sus artefactos.
+  - Código, commits y mensajes de error y log, en inglés.
+  - Specs por bounded context (specs/courses); lo transversal, en specs/platform/.
 
   Proyecto
-  - Template base para nuevos servicios backend de Paideia y proyecto de referencia.
-  - Bounded contexts de ejemplo: courses (cursos) y enrollments (inscripciones).
+  - Template base y proyecto de referencia para servicios backend de Paideia.
+  - Bounded contexts de ejemplo: courses y enrollments.
+  - Stack: Node 24, TypeScript strict, NestJS, PostgreSQL con TypeORM, Jest, npm.
 
-  Stack
-  - Node 24 LTS, TypeScript en modo strict, NestJS, Jest. Gestor de paquetes: npm.
-  - PostgreSQL con TypeORM.
-  - REST es el primer adaptador de entrada; vendrán otros.
+  Aprendizaje
+  - El proyecto también sirve para aprender DDD (estratégico y táctico):
+    cada cambio elige a propósito qué patrones muestra y los nombra.
 
-  Arquitectura (hexagonal + DDD táctico)
-  - Estructura: src/modules/<context>/{domain,application,infrastructure};
-    kernel compartido en src/shared; infraestructura transversal
-    (configuración, base de datos, health, errores HTTP) en src/platform.
-  - src/platform puede usar NestJS y TypeORM y no importa código de src/modules.
-    Solo la capa infrastructure de un bounded context puede importar src/platform.
-  - application no depende de NestJS ni de TypeORM: los casos de uso son clases
-    de TypeScript puro y se registran en NestJS desde infrastructure.
-  - domain, application y src/shared no importan paquetes npm ni módulos de
-    Node.js salvo excepción explícita en la configuración de ESLint.
-  - Las reglas de dependencia se verifican con eslint-plugin-boundaries
-    (npm run lint) y tienen tests en test/architecture.
-  - domain no depende de NestJS, de TypeORM ni de ninguna librería de infraestructura.
-  - Módulos de NestJS, controladores, DTOs y entidades de TypeORM viven solo en infrastructure.
-  - Las entidades de TypeORM son modelos de persistencia, distintos de las entidades
-    de dominio; el repositorio de infrastructure mapea entre ambos.
-  - Un bounded context no importa código de otro.
-  - Eventos de dominio: hechos internos de un bounded context.
-    Eventos de integración: contrato público entre bounded contexts.
-    Otro contexto solo consume eventos de integración, nunca eventos de dominio.
-  - Agregar un adaptador no debe requerir cambios en domain ni en application.
+  DDD estratégico
+  - docs/domain.md es el documento vivo del dominio: subdominios (core,
+    supporting, generic), lenguaje ubicuo por bounded context y context map.
+    Se actualiza en el mismo cambio que introduce o modifica un concepto.
+  - Cada término del lenguaje ubicuo pertenece a un bounded context; el mismo
+    término puede significar cosas distintas en contextos distintos.
+  - Toda relación entre contextos tiene un patrón explícito en el context map
+    (Customer/Supplier, Conformist, Anti-Corruption Layer, Open Host Service,
+    Published Language, Shared Kernel).
+  - Un contexto downstream traduce lo que recibe a su propio modelo
+    (Anti-Corruption Layer en su infrastructure); nunca adopta el modelo ajeno
+    sin decidirlo como Conformist en el context map.
+
+  Arquitectura (DDD táctico + hexagonal)
+  - src/modules/<context>/{domain,application,infrastructure}; building blocks
+    técnicos comunes (bases de errores, agregados, eventos) en src/shared;
+    infraestructura transversal en src/platform. src/shared no es un Shared
+    Kernel en sentido estratégico: no contiene conceptos de negocio.
+  - Building blocks tácticos: entidades, value objects, agregados (una
+    transacción modifica un solo agregado y protege sus invariantes),
+    repositorios por agregado, servicios de dominio, eventos de dominio y
+    casos de uso en application.
+  - domain, application y src/shared no importan paquetes npm ni módulos de Node.
+    Los casos de uso son clases de TypeScript puro registradas desde infrastructure.
+  - Solo infrastructure importa src/platform; src/platform no importa src/modules.
+    Un bounded context no importa código de otro.
+  - Módulos de NestJS, controladores, DTOs y entidades de TypeORM viven en
+    infrastructure. Las entidades de TypeORM son modelos de persistencia,
+    distintos de las entidades de dominio.
+  - Entre bounded contexts solo viajan eventos de integración, nunca de dominio.
+  - Reglas verificadas con eslint-plugin-boundaries (npm run lint).
 
   Convenciones
-  - Errores de dominio como clases propias; cada adaptador de entrada los traduce
-    a su protocolo (el adaptador REST, a códigos HTTP).
-  - Validación de formato en el borde (DTOs); reglas de negocio en el dominio.
+  - Errores de dominio como clases propias; cada adaptador los traduce a su protocolo.
+  - Validación de formato en el borde; reglas de negocio en el dominio.
   - Configuración por variables de entorno, validada al arrancar.
-  - Cambios de esquema de base de datos solo mediante migraciones de TypeORM
-    (sin synchronize).
-
-  Diagramas
-  - Los diagramas se escriben en PlantUML: fuentes .puml en docs/diagrams/.
-  - Textos de los diagramas en español; nombres de clases, módulos y rutas, en inglés.
+  - Esquema de base de datos solo mediante migraciones de TypeORM.
 
   Pruebas
-  - domain y application: tests unitarios sin base de datos
-    (puertos con implementaciones en memoria).
-  - Adaptadores: tests de integración. API REST: tests e2e.
+  - Unitarias junto al código (domain y application con puertos en memoria).
+  - E2E de la API contra PostgreSQL con Testcontainers.
 
   Git
-  - El agente no hace commits, push ni PRs, aunque tenga herramientas para hacerlo.
-  - Deja los cambios listos para revisión humana y propone el mensaje de commit.
-  - Ningún commit ni PR lleva atribución a una IA (Co-Authored-By ni similares).
-  - Los mensajes de commit propuestos siguen Conventional Commits y se escriben en inglés.
+  - El agente no hace commits, push ni PRs. Deja los cambios para revisión humana
+    y propone el mensaje (Conventional Commits, en inglés, sin atribución a una IA).
 
 rules:
   proposal:
-    - Indicar qué bounded contexts y qué capas toca el cambio.
-    - Incluir una sección "Fuera de alcance".
-    - Máximo una página. Viñetas cortas; el cómo va en design.md.
+    - Indicar qué bounded contexts y capas toca. Incluir "Fuera de alcance".
+    - Indicar qué patrones de DDD (estratégicos o tácticos) ilustra el cambio
+      y por qué ese problema los pide.
+    - Máximo una página; el cómo va en design.md.
   specs:
-    - Un requisito por comportamiento, con al menos un escenario GIVEN/WHEN/THEN.
-    - Describir comportamiento observable, nunca clases ni librerías.
-    - Documentar el contrato del adaptador de entrada cuando corresponda
-      (en REST, rutas y códigos HTTP).
-    - Descripción de cada requisito en una o dos oraciones; los casos
-      particulares van en escenarios, no en la descripción.
+    - Un requisito por comportamiento observable, descrito en una o dos oraciones,
+      sin clases ni librerías, con al menos un escenario GIVEN/WHEN/THEN.
+    - En REST, documentar rutas y códigos HTTP.
   design:
-    - Nombrar los puertos y adaptadores nuevos y la capa donde vive cada uno.
-    - Para cada decisión, registrar las alternativas descartadas y por qué,
-      en una línea por alternativa.
-    - Solo decisiones con una alternativa real; lo obvio o lo que dicta
-      config.yaml no se documenta.
-    - No repetir lo que ya dicen proposal.md o las specs; referenciarlos.
-    - Omitir design.md si el cambio no tiene decisiones técnicas relevantes.
-    - Justificar cualquier excepción a las reglas de dependencia.
-    - Si el cambio agrega o modifica flujos entre capas o bounded contexts,
-      incluir o actualizar un diagrama PlantUML (componentes o secuencia).
-      Los cambios que no alteran relaciones arquitectónicas no lo necesitan.
+    - Solo decisiones con una alternativa real, cada descartada en una línea.
+    - Nombrar puertos y adaptadores nuevos y su capa. Justificar excepciones
+      a las reglas de dependencia. Omitir design.md si no hay decisiones.
   tasks:
-    - Tareas pequeñas, cada una con su forma de verificarla.
+    - Tareas pequeñas de una o dos líneas, cada una con cómo verificarla.
     - Los tests van en el mismo grupo que el código que prueban.
-    - Incluir la tarea de crear o actualizar los diagramas que pida el diseño.
-    - Cada tarea en una o dos líneas, con qué hacer y cómo verificarlo, sin
-      repetir el diseño (referenciar la decisión, por ejemplo "según D3").
+    - Si el cambio introduce o modifica términos, contextos o relaciones,
+      incluir la tarea de actualizar docs/domain.md.
 
 operations:
   apply:
     guidance:
       - Correr los tests del módulo afectado antes de la suite completa.
-      - Al terminar, proponer el mensaje de commit (en inglés) sin hacer el commit.
-      - No ejecutar git commit, git push ni crear pull requests.
+      - Al terminar, proponer el mensaje de commit sin hacer el commit.
   archive:
     guidance:
       - Resumen de cierre breve y en español.
-      - No ejecutar operaciones de git que confirmen o publiquen cambios.

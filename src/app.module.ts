@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
-import { EnvironmentModule } from './platform/config/environment.module';
+import { CoursesModule } from './modules/courses/infrastructure/courses.module';
+import { ConfigModule } from './platform/config/config.module';
 import { DatabaseModule } from './platform/database/database.module';
 import { HealthModule } from './platform/health/health.module';
-import { HttpPlatformModule } from './platform/http/http-platform.module';
+import { HttpModule } from './platform/http/http.module';
 
 @Module({
-  imports: [EnvironmentModule, DatabaseModule, HttpPlatformModule, HealthModule],
+  imports: [ConfigModule, DatabaseModule, HttpModule, HealthModule, CoursesModule],
 })
 export class AppModule {}

@@ -28,17 +28,6 @@ Permite que orquestadores, balanceadores y monitoreo sepan si el servicio está 
 - **AND** el cuerpo tiene `status` igual a `error`
 - **AND** el cuerpo indica que la base de datos no está disponible
 
-### Requirement: Respuesta acotada en el tiempo
-`GET /health` SHALL limitar la verificación de cada dependencia a 1500 ms y responder en menos de 2000 ms, aunque una dependencia no responda. Si una verificación supera los 1500 ms, esa dependencia se informa como no disponible.
-
-#### Scenario: base de datos que no responde
-- **GIVEN** el servicio está iniciado
-- **AND** la base de datos acepta la conexión pero no responde a las consultas
-- **WHEN** se hace `GET /health`
-- **THEN** la respuesta es 503
-- **AND** la respuesta llega en menos de 2000 ms desde que se envió la solicitud
-- **AND** el cuerpo indica que la base de datos no está disponible
-
 ### Requirement: Sin exposición de detalles internos
 La respuesta de `GET /health` MUST NOT incluir credenciales, cadenas de conexión, nombres de host internos ni trazas de error.
 

@@ -1,9 +1,6 @@
 import { DataSource } from 'typeorm';
-import { loadEnvironment } from '../config/load-environment';
-import { createDatabaseOptions } from './database-options';
+import { loadConfig } from '../config/config';
+import { databaseOptions } from './database.module';
 
-/**
- * Data source used by the TypeORM CLI (npm run migration:*), outside NestJS.
- * It reads the same configuration as the service, including the .env file.
- */
-export default new DataSource(createDatabaseOptions(loadEnvironment().DATABASE_URL));
+/** Data source for the TypeORM CLI (npm run migration:*). Reads the same configuration as the service. */
+export default new DataSource(databaseOptions(loadConfig().DATABASE_URL));

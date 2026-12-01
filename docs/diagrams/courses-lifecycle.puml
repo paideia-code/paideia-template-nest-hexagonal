@@ -1,0 +1,39 @@
+@startuml courses-lifecycle
+title courses: ciclo de vida de un curso
+
+hide empty description
+
+[*] --> DRAFT : POST /courses
+
+DRAFT --> PUBLISHED : publish()\n[al menos una lección]
+PUBLISHED --> ARCHIVED : archive()
+ARCHIVED --> [*]
+
+DRAFT : se edita libremente
+DRAFT : (datos, precio, temario)
+
+PUBLISHED : en el catálogo
+PUBLISHED : se edita si conserva
+PUBLISHED : al menos una lección
+
+ARCHIVED : fuera del catálogo
+ARCHIVED : solo lectura
+
+note right of DRAFT
+  publish() sin lecciones
+  -> CourseWithoutContentError (422)
+end note
+
+note right of PUBLISHED
+  Quitar la última lección
+  -> CourseWithoutContentError (422)
+  Cualquier otra transición
+  -> InvalidCourseTransitionError (422)
+end note
+
+note right of ARCHIVED
+  Cualquier cambio
+  -> ArchivedCourseError (422)
+end note
+
+@enduml
