@@ -1,0 +1,93 @@
+schema: spec-driven
+
+context: |
+  Idioma
+  - Toda la documentación se escribe en español: artefactos de OpenSpec
+    (propuestas, specs, diseño, tareas), README y guías del proyecto.
+  - Mantener en inglés los términos estructurales y palabras reservadas
+    de OpenSpec: Requirement, Scenario, ADDED, MODIFIED, REMOVED,
+    SHALL, MUST, SHOULD, MAY, GIVEN, WHEN, THEN.
+  - Mantener los nombres originales de los artefactos, comandos,
+    campos y estructuras de OpenSpec (proposal.md, design.md, tasks.md, spec.md).
+  - El código va completo en inglés: identificadores, carpetas,
+    archivos, comentarios, rutas, campos de API, mensajes de error y logs.
+  - Las carpetas de specs usan el nombre en inglés de su bounded context
+    (specs/courses, specs/enrollments).
+  - Los mensajes de commit se escriben en inglés.
+
+  Proyecto
+  - Template base para nuevos servicios backend de Paideia y proyecto de referencia.
+  - Bounded contexts de ejemplo: courses (cursos) y enrollments (inscripciones).
+
+  Stack
+  - Node 22 LTS, TypeScript en modo strict, NestJS, Jest. Gestor de paquetes: npm.
+  - PostgreSQL con TypeORM.
+  - REST es el primer adaptador de entrada; vendrán otros.
+
+  Arquitectura (hexagonal + DDD táctico)
+  - Estructura: src/modules/<context>/{domain,application,infrastructure};
+    kernel compartido en src/shared.
+  - domain no depende de NestJS, de TypeORM ni de ninguna librería de infraestructura.
+  - Módulos de NestJS, controladores, DTOs y entidades de TypeORM viven solo en infrastructure.
+  - Las entidades de TypeORM son modelos de persistencia, distintos de las entidades
+    de dominio; el repositorio de infrastructure mapea entre ambos.
+  - Un bounded context no importa código de otro.
+  - Eventos de dominio: hechos internos de un bounded context.
+    Eventos de integración: contrato público entre bounded contexts.
+    Otro contexto solo consume eventos de integración, nunca eventos de dominio.
+  - Agregar un adaptador no debe requerir cambios en domain ni en application.
+
+  Convenciones
+  - Errores de dominio como clases propias; cada adaptador de entrada los traduce
+    a su protocolo (el adaptador REST, a códigos HTTP).
+  - Validación de formato en el borde (DTOs); reglas de negocio en el dominio.
+  - Configuración por variables de entorno, validada al arrancar.
+  - Cambios de esquema de base de datos solo mediante migraciones de TypeORM
+    (sin synchronize).
+
+  Diagramas
+  - Los diagramas se escriben en PlantUML: fuentes .puml en docs/diagrams/.
+  - Textos de los diagramas en español; nombres de clases, módulos y rutas, en inglés.
+
+  Pruebas
+  - domain y application: tests unitarios sin base de datos
+    (puertos con implementaciones en memoria).
+  - Adaptadores: tests de integración. API REST: tests e2e.
+
+  Git
+  - El agente no hace commits, push ni PRs, aunque tenga herramientas para hacerlo.
+  - Deja los cambios listos para revisión humana y propone el mensaje de commit.
+  - Ningún commit ni PR lleva atribución a una IA (Co-Authored-By ni similares).
+  - Los mensajes de commit propuestos siguen Conventional Commits y se escriben en inglés.
+
+rules:
+  proposal:
+    - Indicar qué bounded contexts y qué capas toca el cambio.
+    - Incluir una sección "Fuera de alcance".
+  specs:
+    - Un requisito por comportamiento, con al menos un escenario GIVEN/WHEN/THEN.
+    - Describir comportamiento observable, nunca clases ni librerías.
+    - Documentar el contrato del adaptador de entrada cuando corresponda
+      (en REST, rutas y códigos HTTP).
+  design:
+    - Nombrar los puertos y adaptadores nuevos y la capa donde vive cada uno.
+    - Para cada decisión, registrar las alternativas descartadas y por qué.
+    - Justificar cualquier excepción a las reglas de dependencia.
+    - Si el cambio agrega o modifica flujos entre capas o bounded contexts,
+      incluir o actualizar un diagrama PlantUML (componentes o secuencia).
+      Los cambios que no alteran relaciones arquitectónicas no lo necesitan.
+  tasks:
+    - Tareas pequeñas, cada una con su forma de verificarla.
+    - Los tests van en el mismo grupo que el código que prueban.
+    - Incluir la tarea de crear o actualizar los diagramas que pida el diseño.
+
+operations:
+  apply:
+    guidance:
+      - Correr los tests del módulo afectado antes de la suite completa.
+      - Al terminar, proponer el mensaje de commit (en inglés) sin hacer el commit.
+      - No ejecutar git commit, git push ni crear pull requests.
+  archive:
+    guidance:
+      - Resumen de cierre breve y en español.
+      - No ejecutar operaciones de git que confirmen o publiquen cambios.
