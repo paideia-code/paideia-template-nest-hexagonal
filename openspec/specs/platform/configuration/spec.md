@@ -15,16 +15,16 @@ El servicio SHALL negarse a arrancar cuando falte alguna variable de entorno req
 - **THEN** el proceso termina con un código de salida distinto de cero
 - **AND** el servicio nunca acepta conexiones HTTP
 
-### Requirement: Rechazo de valores con formato inválido
-El servicio SHALL negarse a arrancar cuando una variable de entorno tenga un valor con un formato inválido para su tipo. Esto incluye un puerto que no sea un entero decimal entre 1 y 65535, una URL mal formada o sin host, o un valor fuera de los permitidos.
+### Requirement: Rechazo de formato inválido
+El servicio SHALL negarse a arrancar cuando una variable de entorno tenga un valor con un formato inválido para su tipo, por ejemplo un puerto que no sea un entero entre 1 y 65535 o una URL de base de datos mal formada o sin host.
 
 #### Scenario: puerto no numérico
 - **GIVEN** la variable `PORT` vale `abc`
 - **WHEN** se inicia el servicio
 - **THEN** el proceso termina con un código de salida distinto de cero
 
-#### Scenario: puerto en notación no decimal
-- **GIVEN** la variable `PORT` vale `1e3` o `0x50`
+#### Scenario: puerto fuera de rango
+- **GIVEN** la variable `PORT` vale `70000`
 - **WHEN** se inicia el servicio
 - **THEN** el proceso termina con un código de salida distinto de cero
 

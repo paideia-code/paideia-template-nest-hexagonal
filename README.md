@@ -1,96 +1,51 @@
 # paideia-template-nest-hexagonal
 
-Template base para nuevos servicios backend de Paideia y proyecto de referencia de arquitectura hexagonal con DDD táctico sobre NestJS.
+Template base para servicios backend de Paideia: NestJS con arquitectura hexagonal y DDD estratégico y táctico.
 
-## Stack
+**Stack:** Node 24 (fijado con [Volta](https://volta.sh)), TypeScript strict, NestJS 12, PostgreSQL con TypeORM, Jest, ESLint y Prettier.
 
-- Node 24 LTS (fijado con [Volta](https://volta.sh) en `package.json`) y npm
-- NestJS 12 sobre Express
-- TypeScript 6 en modo `strict`
-- PostgreSQL con TypeORM
-- Jest con ts-jest
-- ESLint con typescript-eslint, y Prettier
-
-Los paquetes de NestJS 12 son solo ESM. Este proyecto es CommonJS y los carga con `require(esm)`, que dentro de Jest requiere Node 24.9 o superior.
-
-## Arquitectura
+## Estructura
 
 ```
 src/
-  main.ts           arranque de la aplicación
-  app.module.ts     raíz de composición
-  platform/         infraestructura transversal (configuración, base de datos, health, errores HTTP)
-  shared/           kernel compartido entre bounded contexts
+  main.ts, app.module.ts   arranque y raíz de composición
+  platform/                configuración, base de datos y health
+  shared/                  kernel compartido entre bounded contexts
   modules/<context>/
-    domain/         modelo de dominio, sin dependencias de frameworks
-    application/    casos de uso, sin dependencias de NestJS ni TypeORM
-    infrastructure/ adaptadores: controladores, persistencia, wiring de NestJS
+    domain/                modelo de dominio, sin dependencias externas
+    application/           casos de uso, sin NestJS ni TypeORM
+    infrastructure/        controladores, persistencia y wiring de NestJS
 ```
 
-Las decisiones y reglas de arquitectura están en `openspec/config.yaml` y en los cambios de `openspec/changes/`. Los diagramas están en `docs/diagrams/`.
+`npm run lint` verifica las reglas entre capas. Las convenciones del proyecto están en `openspec/config.yaml`, y los subdominios, el lenguaje ubicuo y el context map, en [docs/domain.md](docs/domain.md).
 
-## Scripts
+## Puesta en marcha
 
-| Script               | Qué hace                                          |
-| -------------------- | ------------------------------------------------- |
-| `npm run build`      | Compila a `dist/`                                 |
-| `npm run start`      | Inicia el servicio                                |
-| `npm run start:dev`  | Inicia el servicio en modo watch                  |
-| `npm run start:prod` | Inicia el servicio compilado (`node dist/main`)   |
-| `npm run lint`       | Ejecuta ESLint sobre todo el repositorio          |
-| `npm run format`     | Formatea el código con Prettier                   |
-| `npm test`           | Ejecuta los tests unitarios (ver [Tests](#tests)) |
-
-## Entorno local
-
-Requisitos: [Volta](https://volta.sh) (instala la versión de Node y npm fijada en `package.json`) y Docker.
+Requisitos: Volta y Docker.
 
 ```bash
 npm install
-cp .env.example .env          # configuración local; .env no se versiona
-docker compose up -d --wait   # PostgreSQL 18 en localhost:5432
-npm run migration:run         # aplica las migraciones pendientes
-npm run start:dev             # http://localhost:3000
+cp .env.example .env          # las variables del entorno tienen prioridad sobre .env
+docker compose up -d --wait   # PostgreSQL en localhost:5432
+npm run migration:run
+npm run start:dev             # http://localhost:3000/health
 ```
 
-La configuración se lee de variables de entorno, con `.env` como respaldo: una variable ya definida en el proceso tiene prioridad sobre el archivo. `.env.example` documenta cada variable. El servicio no arranca si falta una variable requerida o si alguna es inválida, y el mensaje nombra cada variable y el motivo, sin mostrar su valor.
+El servicio no arranca si la configuración es inválida; el error nombra cada variable sin mostrar su valor.
 
-## Migraciones
+## Scripts
 
-El esquema de la base de datos solo cambia mediante migraciones de TypeORM: el servicio nunca sincroniza el esquema ni ejecuta migraciones al arrancar.
+| Script                                          | Qué hace                                               |
+| ----------------------------------------------- | ------------------------------------------------------ |
+| `npm run start:dev`                             | Inicia el servicio en modo watch                       |
+| `npm run build` / `npm run start:prod`          | Compila a `dist/` / inicia el servicio compilado       |
+| `npm run lint` / `npm run format`               | ESLint (incluye reglas de capas) / Prettier            |
+| `npm test`                                      | Tests unitarios (`src/**/*.spec.ts`)                   |
+| `npm run test:e2e`                              | Tests e2e (`test/e2e/`), requiere Docker               |
+| `npm run migration:generate -- <ruta>/<Nombre>` | Genera una migración a partir de las entidades         |
+| `npm run migration:create -- <ruta>/<Nombre>`   | Crea una migración vacía                               |
+| `npm run migration:run` / `migration:revert`    | Aplica las migraciones pendientes / revierte la última |
 
-Cada bounded context es dueño de sus entidades de persistencia y de sus migraciones:
+Las migraciones viven en `src/platform/database/migrations/` y las entidades de persistencia se detectan por el sufijo `*.orm-entity.ts`. El esquema nunca se sincroniza ni se migra al arrancar.
 
-| Qué                        | Dónde                                                          |
-| -------------------------- | -------------------------------------------------------------- |
-| Entidades de persistencia  | `src/modules/<context>/infrastructure/**/*.orm-entity.ts`      |
-| Migraciones de un contexto | `src/modules/<context>/infrastructure/persistence/migrations/` |
-| Migraciones transversales  | `src/platform/database/migrations/`                            |
-
-| Script                                          | Qué hace                                                           |
-| ----------------------------------------------- | ------------------------------------------------------------------ |
-| `npm run migration:generate -- <ruta>/<Nombre>` | Genera una migración comparando las entidades con la base de datos |
-| `npm run migration:create -- <ruta>/<Nombre>`   | Crea una migración vacía para escribirla a mano                    |
-| `npm run migration:run`                         | Aplica las migraciones pendientes                                  |
-| `npm run migration:revert`                      | Revierte la última migración aplicada                              |
-
-Ejemplo: `npm run migration:generate -- src/modules/courses/infrastructure/persistence/migrations/CreateCourses`.
-
-Los scripts usan la misma configuración que el servicio (incluido `.env`), definida en `src/platform/database/data-source.ts`.
-
-## Tests
-
-| Nivel              | Archivos                                   | Base de datos | Script                     |
-| ------------------ | ------------------------------------------ | ------------- | -------------------------- |
-| Unitario           | `src/**/*.spec.ts`, junto al código        | no            | `npm test`                 |
-| Arquitectura       | `test/architecture/**/*.spec.ts`           | no            | `npm test`                 |
-| Proceso (arranque) | `test/process/**/*.spec.ts`                | no            | `npm test`                 |
-| Integración        | `src/**/*.int-spec.ts`, junto al adaptador | sí            | `npm run test:integration` |
-| E2E (API REST)     | `test/e2e/**/*.e2e-spec.ts`                | sí            | `npm run test:e2e`         |
-
-`npm run test:all` ejecuta todos los niveles.
-
-- `domain` y `application` se prueban con tests unitarios, sin base de datos, usando implementaciones en memoria de los puertos.
-- Los tests de integración y e2e necesitan Docker encendido, pero no la base de `compose.yaml`. Cada corrida levanta su propio PostgreSQL con [Testcontainers](https://testcontainers.com), crea el esquema con las migraciones reales (`npm run migration:run`) y lo detiene al terminar. Por eso esos tests corren en serie (`--runInBand`).
-- Para empezar cada test con la base vacía, `truncateAllTables` de `test/support/database.ts` vacía todas las tablas salvo la de migraciones.
-- Los tests de arquitectura verifican que el lint aplique las reglas de capas: ejecutan ESLint sobre `test/architecture/fixtures/`, que imita `src/` con archivos que respetan cada regla y otros que la rompen a propósito.
+Los tests e2e levantan su propio PostgreSQL con [Testcontainers](https://testcontainers.com) y aplican las migraciones reales; no usan la base de `compose.yaml`.
