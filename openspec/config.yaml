@@ -12,7 +12,9 @@ context: |
   - El código va completo en inglés: identificadores, carpetas,
     archivos, comentarios, rutas, campos de API, mensajes de error y logs.
   - Las carpetas de specs usan el nombre en inglés de su bounded context
-    (specs/courses, specs/enrollments).
+    (specs/courses, specs/enrollments). Las capacidades transversales, que
+    no pertenecen a ningún bounded context, se agrupan en specs/platform/
+    (specs/platform/health, specs/platform/configuration).
   - Los mensajes de commit se escriben en inglés.
 
   Proyecto
@@ -20,13 +22,22 @@ context: |
   - Bounded contexts de ejemplo: courses (cursos) y enrollments (inscripciones).
 
   Stack
-  - Node 22 LTS, TypeScript en modo strict, NestJS, Jest. Gestor de paquetes: npm.
+  - Node 24 LTS, TypeScript en modo strict, NestJS, Jest. Gestor de paquetes: npm.
   - PostgreSQL con TypeORM.
   - REST es el primer adaptador de entrada; vendrán otros.
 
   Arquitectura (hexagonal + DDD táctico)
   - Estructura: src/modules/<context>/{domain,application,infrastructure};
-    kernel compartido en src/shared.
+    kernel compartido en src/shared; infraestructura transversal
+    (configuración, base de datos, health, errores HTTP) en src/platform.
+  - src/platform puede usar NestJS y TypeORM y no importa código de src/modules.
+    Solo la capa infrastructure de un bounded context puede importar src/platform.
+  - application no depende de NestJS ni de TypeORM: los casos de uso son clases
+    de TypeScript puro y se registran en NestJS desde infrastructure.
+  - domain, application y src/shared no importan paquetes npm ni módulos de
+    Node.js salvo excepción explícita en la configuración de ESLint.
+  - Las reglas de dependencia se verifican con eslint-plugin-boundaries
+    (npm run lint) y tienen tests en test/architecture.
   - domain no depende de NestJS, de TypeORM ni de ninguna librería de infraestructura.
   - Módulos de NestJS, controladores, DTOs y entidades de TypeORM viven solo en infrastructure.
   - Las entidades de TypeORM son modelos de persistencia, distintos de las entidades
@@ -64,14 +75,22 @@ rules:
   proposal:
     - Indicar qué bounded contexts y qué capas toca el cambio.
     - Incluir una sección "Fuera de alcance".
+    - Máximo una página. Viñetas cortas; el cómo va en design.md.
   specs:
     - Un requisito por comportamiento, con al menos un escenario GIVEN/WHEN/THEN.
     - Describir comportamiento observable, nunca clases ni librerías.
     - Documentar el contrato del adaptador de entrada cuando corresponda
       (en REST, rutas y códigos HTTP).
+    - Descripción de cada requisito en una o dos oraciones; los casos
+      particulares van en escenarios, no en la descripción.
   design:
     - Nombrar los puertos y adaptadores nuevos y la capa donde vive cada uno.
-    - Para cada decisión, registrar las alternativas descartadas y por qué.
+    - Para cada decisión, registrar las alternativas descartadas y por qué,
+      en una línea por alternativa.
+    - Solo decisiones con una alternativa real; lo obvio o lo que dicta
+      config.yaml no se documenta.
+    - No repetir lo que ya dicen proposal.md o las specs; referenciarlos.
+    - Omitir design.md si el cambio no tiene decisiones técnicas relevantes.
     - Justificar cualquier excepción a las reglas de dependencia.
     - Si el cambio agrega o modifica flujos entre capas o bounded contexts,
       incluir o actualizar un diagrama PlantUML (componentes o secuencia).
@@ -80,6 +99,8 @@ rules:
     - Tareas pequeñas, cada una con su forma de verificarla.
     - Los tests van en el mismo grupo que el código que prueban.
     - Incluir la tarea de crear o actualizar los diagramas que pida el diseño.
+    - Cada tarea en una o dos líneas, con qué hacer y cómo verificarlo, sin
+      repetir el diseño (referenciar la decisión, por ejemplo "según D3").
 
 operations:
   apply:
