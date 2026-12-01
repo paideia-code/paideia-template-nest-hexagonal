@@ -1,16 +1,7 @@
-import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import request from 'supertest';
-import type { App } from 'supertest/types';
-import { AppModule } from '../../src/app.module';
+import { createApp } from './app';
 import { POSTGRES_IMAGE } from './setup';
-
-async function createApp(): Promise<INestApplication<App>> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-  const app = moduleRef.createNestApplication<INestApplication<App>>({ logger: false });
-  return app.init();
-}
 
 /** specs/platform/health */
 describe('GET /health', () => {

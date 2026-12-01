@@ -1,0 +1,107 @@
+@startuml courses-domain
+title courses: modelo de dominio (agregado Course)
+
+hide empty members
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor<<aggregate root>> #FFF2CC
+  BackgroundColor<<entity>> #DAE8FC
+  BackgroundColor<<value object>> #D5E8D4
+}
+
+package "Agregado Course" {
+  class Course <<aggregate root>> {
+    id: CourseId
+    title: CourseTitle
+    description: string
+    price: Money
+    status: CourseStatus
+    sections: Section[]
+    --
+    {static} create(id, title, description?, price): Course
+    {static} reconstitute(props): Course
+    rename(title)
+    describe(description)
+    changePrice(price)
+    addSection(id, title)
+    addLesson(sectionId, lesson)
+    removeLesson(sectionId, lessonId)
+    publish()
+    archive()
+  }
+
+  class Section <<entity>> {
+    id: SectionId
+    title: CourseTitle
+    lessons: Lesson[]
+    --
+    withLesson(lesson): Section
+    withoutLesson(lessonId): Section
+  }
+
+  class Lesson <<entity>> {
+    id: LessonId
+    title: CourseTitle
+    duration: LessonDuration
+  }
+}
+
+class CourseTitle <<value object>> {
+  value: string
+  --
+  {static} create(raw): CourseTitle
+  equals(other): boolean
+}
+
+class Money <<value object>> {
+  cents: number
+  currency: string
+  amount: number
+  --
+  {static} create(amount, currency): Money
+  {static} fromCents(cents, currency): Money
+  equals(other): boolean
+}
+
+class LessonDuration <<value object>> {
+  minutes: number
+  --
+  {static} create(minutes): LessonDuration
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+Course *-- "0..*" Section : temario ordenado
+Section *-- "0..*" Lesson : en orden
+Course --> CourseTitle
+Course --> Money : precio
+Course --> CourseStatus
+Section --> CourseTitle
+Lesson --> CourseTitle
+Lesson --> LessonDuration
+
+note right of Course
+  Frontera de consistencia: Section y Lesson
+  solo cambian a través de Course.
+  Invariante: PUBLISHED implica al menos
+  una lección (se revisa en publish()
+  y en removeLesson()).
+end note
+
+note bottom of Section
+  Inmutable: withLesson y withoutLesson
+  devuelven una sección nueva que
+  Course reemplaza en su temario.
+end note
+
+note bottom of Money
+  Monto >= 0, a lo sumo 2 decimales,
+  guardado en centavos.
+  Moneda ISO 4217 (3 mayúsculas).
+end note
+
+@enduml

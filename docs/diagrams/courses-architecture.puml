@@ -1,0 +1,70 @@
+@startuml courses-architecture
+title courses: arquitectura hexagonal (puertos y adaptadores)
+
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+left to right direction
+
+actor Cliente
+
+package "platform/http" {
+  [ZodValidationPipe] as Pipe
+  [DomainErrorFilter] as Filter
+}
+
+package "modules/courses" {
+  package "infrastructure" as infra {
+    [CoursesController] as Controller
+    [TypeOrmCourseRepository] as Repo
+    [CourseMapper] as Mapper
+    [UuidIdGenerator] as Uuid
+    [CoursesModule\n(raíz de composición)] as Module
+  }
+
+  package "application" as app {
+    [CreateCourse\nEditCourseDetails\nChangeCoursePrice\nAddSection / AddLesson\nRemoveLesson\nPublishCourse / ArchiveCourse\nGetCourse / ListCourses] as UseCases
+    interface CourseRepository
+    interface IdGenerator
+  }
+
+  package "domain" as dom {
+    [Course\n(Section, Lesson,\nvalue objects, errores)] as Domain
+  }
+}
+
+package "shared" {
+  [DomainError\nNotFoundError] as Errors
+}
+
+database PostgreSQL
+
+Cliente --> Controller : HTTP
+Controller ..> Pipe : valida la forma (400)
+Controller --> UseCases : execute(input) -> CourseOutput
+UseCases --> Domain : carga, invoca, guarda
+UseCases --> CourseRepository
+UseCases --> IdGenerator
+Repo ..|> CourseRepository
+Uuid ..|> IdGenerator
+Repo --> Mapper
+Mapper --> Domain
+Repo --> PostgreSQL : transacción
+Domain ..> Errors : extiende
+Filter ..> Errors : 422 / 404
+Module ..> UseCases : useFactory
+Module ..> Repo : COURSE_REPOSITORY
+Module ..> Uuid : ID_GENERATOR
+
+note bottom of dom
+  Sin dependencias externas:
+  ni npm, ni Node, ni NestJS.
+end note
+
+note bottom of app
+  Depende solo del dominio y de
+  sus puertos (interfaces).
+  Devuelve CourseOutput (datos planos):
+  el agregado no sale de esta capa.
+end note
+
+@enduml
